@@ -10,9 +10,21 @@ router.get(
   '/messages',
   requireAuth,
   asyncRoute(async (req, res) => {
+    const direction = String(req.query.direction || '').trim().toLowerCase();
+    let whereSql = 'm.sender_id = ? OR m.recipient_id = ?';
+    let params = [req.user.id, req.user.id];
+
+    if (direction === 'sent') {
+      whereSql = 'm.sender_id = ?';
+      params = [req.user.id];
+    } else if (direction === 'received') {
+      whereSql = 'm.recipient_id = ?';
+      params = [req.user.id];
+    }
+
     const [rows] = await db.execute(
-      'SELECT m.id, m.body, m.created_at AS createdAt, m.sender_id AS senderId, s.name AS sender, r.name AS recipient FROM messages m JOIN users s ON s.id = m.sender_id JOIN users r ON r.id = m.recipient_id WHERE m.sender_id = ? OR m.recipient_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 100',
-      [req.user.id, req.user.id]
+      `SELECT m.id, m.body, m.created_at AS createdAt, m.sender_id AS senderId, s.name AS sender, r.name AS recipient FROM messages m JOIN users s ON s.id = m.sender_id JOIN users r ON r.id = m.recipient_id WHERE ${whereSql} ORDER BY m.created_at DESC, m.id DESC LIMIT 100`,
+      params
     );
 
     res.json({
