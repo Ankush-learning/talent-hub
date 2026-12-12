@@ -84,6 +84,25 @@ router.get(
 );
 
 router.get(
+  '/applications/summary',
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const [rows] = await db.execute(
+      'SELECT status, COUNT(*) AS total FROM applications WHERE user_id = ? GROUP BY status',
+      [req.user.id]
+    );
+    const byStatus = {};
+    let total = 0;
+    for (const row of rows) {
+      const count = Number(row.total || 0);
+      byStatus[row.status] = count;
+      total += count;
+    }
+    res.json({ total, byStatus });
+  })
+);
+
+router.get(
   '/applications/:id',
   requireAuth,
   asyncRoute(async (req, res) => {
