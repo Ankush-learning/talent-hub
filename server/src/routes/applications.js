@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const db = require('../db');
 const { requireAuth, allowRoles } = require('../middleware/auth');
-const { asyncRoute, parsePositiveInt } = require('../middleware/validate');
+const { asyncRoute, parsePositiveInt, parsePagination } = require('../middleware/validate');
 
 const router = express.Router();
 
@@ -64,9 +64,20 @@ router.get(
   '/applications',
   requireAuth,
   asyncRoute(async (req, res) => {
+    const statusFilter = String(req.query.status || '').trim();
+    const { limit, offset } = parsePagination(req.query, { defaultLimit: 100, maxLimit: 200 });
+    const clauses = ['a.user_id = ?'];
+    const params = [req.user.id];
+
+    if (statusFilter) {
+      clauses.push('a.status = ?');
+      params.push(statusFilter);
+    }
+
+    params.push(limit, offset);
     const [rows] = await db.execute(
-      'SELECT a.id, a.job_id AS jobId, a.status, a.created_at AS createdAt, j.title, j.company, j.location FROM applications a JOIN jobs j ON j.id = a.job_id WHERE a.user_id = ? ORDER BY a.created_at DESC, a.id DESC',
-      [req.user.id]
+      `SELECT a.id, a.job_id AS jobId, a.status, a.created_at AS createdAt, j.title, j.company, j.location FROM applications a JOIN jobs j ON j.id = a.job_id WHERE ${clauses.join(' AND ')} ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?`,
+      params
     );
     res.json({ applications: rows });
   })
