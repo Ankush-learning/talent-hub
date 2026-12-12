@@ -90,6 +90,15 @@ npm start
 
 Open **http://localhost:4000** in your browser.
 
+### Optional: Running via Docker
+
+```powershell
+docker build -t talenthub:latest .
+docker run --rm -p 4000:4000 -e JWT_SECRET="<48-byte hex>" -e CLIENT_ORIGIN="http://localhost:4000" talenthub:latest
+```
+
+For extended filter, pagination, summary, and request-tracing endpoint details, see [`docs/API_NOTES.md`](docs/API_NOTES.md).
+
 ### Optional: Running with MySQL 8 (Local or Docker)
 
 1. Start MySQL (either local MySQL/XAMPP or `docker compose up -d`).
