@@ -1,4 +1,5 @@
 const express = require('express');
+const pkg = require('../../../package.json');
 const db = require('../db');
 const { asyncRoute } = require('../middleware/validate');
 const { createAuthRouter } = require('./auth');
@@ -19,7 +20,13 @@ function createApiRouter({ generateCsrfToken }) {
     '/health',
     asyncRoute(async (req, res) => {
       await db.query('SELECT 1');
-      res.json({ status: 'ok', database: 'connected', client: db.getClientType() });
+      res.json({
+        status: 'ok',
+        version: pkg.version,
+        uptimeSeconds: Math.round(process.uptime()),
+        database: 'connected',
+        client: db.getClientType(),
+      });
     })
   );
 
