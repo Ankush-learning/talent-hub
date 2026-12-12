@@ -8,8 +8,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "4000"
       - key: DB_CLIENT
         value: sqlite
       - key: SQLITE_PATH
@@ -20,5 +18,3 @@ services:
         generateValue: true
       - key: CSRF_SECRET
         generateValue: true
-      - key: CLIENT_ORIGIN
-        sync: false

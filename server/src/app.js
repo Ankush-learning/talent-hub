@@ -17,6 +17,9 @@ function createApp() {
   const isTest = config.nodeEnv === 'test';
 
   app.disable('x-powered-by');
+  if (config.isProduction) {
+    app.set('trust proxy', 1);
+  }
 
   const safeRequestIdRe = /^[A-Za-z0-9._-]{1,64}$/;
   app.use((req, res, next) => {

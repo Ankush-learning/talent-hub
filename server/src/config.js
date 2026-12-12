@@ -18,7 +18,10 @@ function getConfig() {
       ? process.env.CSRF_SECRET
       : crypto.createHmac('sha256', jwtSecret).update('talenthub-csrf-secret').digest('hex');
 
-  const rawOrigins = process.env.CLIENT_ORIGIN || `http://localhost:${port}`;
+  const rawOrigins =
+    process.env.CLIENT_ORIGIN ||
+    process.env.RENDER_EXTERNAL_URL ||
+    `http://localhost:${port}`;
   const allowedOrigins = rawOrigins
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
