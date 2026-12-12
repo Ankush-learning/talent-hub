@@ -29,6 +29,18 @@ router.get(
   })
 );
 
+router.get(
+  '/saved/count',
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const [rows] = await db.execute(
+      'SELECT COUNT(*) AS total FROM saved_jobs s JOIN jobs j ON j.id = s.job_id WHERE s.user_id = ? AND j.is_active = 1',
+      [req.user.id]
+    );
+    res.json({ count: Number(rows[0]?.total || 0) });
+  })
+);
+
 router.post(
   '/saved/:jobId',
   requireAuth,
