@@ -62,16 +62,30 @@ router.get(
   allowRoles('recruiter', 'admin'),
   asyncRoute(async (req, res) => {
     const isAdmin = req.user.role === 'admin';
+    const statusFilter = String(req.query.status || '').trim();
+    const clauses = [];
+    const params = [];
+
+    if (!isAdmin) {
+      clauses.push('j.created_by = ?');
+      params.push(req.user.id);
+    }
+    if (statusFilter) {
+      clauses.push('a.status = ?');
+      params.push(statusFilter);
+    }
+
+    const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')} ` : '';
     // Data minimization (V3): return only recruitment-relevant fields (no password_hash, about, or unrelated PII).
     const sql =
       'SELECT a.id, a.status, a.created_at AS appliedAt, u.name, u.email, j.title AS jobTitle, j.company ' +
       'FROM applications a ' +
       'JOIN users u ON u.id = a.user_id ' +
       'JOIN jobs j ON j.id = a.job_id ' +
-      (isAdmin ? '' : 'WHERE j.created_by = ? ') +
+      whereSql +
       'ORDER BY a.created_at DESC, a.id DESC LIMIT 100';
 
-    const [rows] = await db.execute(sql, isAdmin ? [] : [req.user.id]);
+    const [rows] = await db.execute(sql, params);
     res.json({ candidates: rows });
   })
 );
