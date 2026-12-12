@@ -1,5 +1,7 @@
 # TalentHub — Full-Stack Student Career Platform
 
+**Live Demo:** https://talenthub-career-platform.onrender.com *(Free tier may take ~30s to wake on first visit; demo accounts listed below)*
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Ankush-learning/talent-hub)
 
 TalentHub is a security-hardened, full-stack student recruitment web application built with **Node.js, Express 4, SQLite / MySQL 8, HTML5, CSS3, and vanilla JavaScript**. It implements role-based access control (RBAC), object-level authorization (IDOR protection), double-submit CSRF protection, session-bound skill eligibility matching, and a complete **Laboratory 7 AI-Assisted Security Review** workspace with verifiable scan and test evidence.
