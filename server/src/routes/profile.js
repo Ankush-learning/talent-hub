@@ -6,6 +6,17 @@ const { asyncRoute, parseSkills } = require('../middleware/validate');
 
 const router = express.Router();
 
+function computeCompleteness({ name, degree, about, skills }) {
+  const checks = [
+    Boolean(name && name.trim()),
+    Boolean(degree && degree.trim()),
+    Boolean(about && about.trim().length >= 20),
+    Array.isArray(skills) && skills.length >= 2,
+  ];
+  const score = checks.filter(Boolean).length;
+  return Math.round((score / checks.length) * 100);
+}
+
 router.get(
   '/profile',
   requireAuth,
@@ -18,15 +29,24 @@ router.get(
       return res.status(404).json({ error: 'Profile not found.' });
     }
     const row = rows[0];
+    const parsedSkills = parseSkills(row.skills);
+    const degree = row.degree || '';
+    const about = row.about || '';
     return res.json({
       profile: {
         id: row.id,
         name: row.name,
         email: row.email,
         role: row.role,
-        degree: row.degree || '',
-        about: row.about || '',
-        skills: parseSkills(row.skills),
+        degree,
+        about,
+        skills: parsedSkills,
+        completenessPercent: computeCompleteness({
+          name: row.name,
+          degree,
+          about,
+          skills: parsedSkills,
+        }),
       },
     });
   })
