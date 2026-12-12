@@ -4,6 +4,9 @@ const path = require('path');
 function getConfig() {
   const nodeEnv = process.env.NODE_ENV || 'development';
   const port = Number(process.env.PORT || 4000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT "${process.env.PORT}". Must be an integer between 1 and 65535.`);
+  }
   const jwtSecret = process.env.JWT_SECRET || '';
 
   if (jwtSecret.length < 32) {
@@ -20,6 +23,9 @@ function getConfig() {
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  if (allowedOrigins.includes('*')) {
+    throw new Error('Wildcard "*" is not permitted in CLIENT_ORIGIN when credentials are enabled.');
+  }
 
   const dbClient = (process.env.DB_CLIENT || 'sqlite').toLowerCase();
   if (!['sqlite', 'mysql'].includes(dbClient)) {
