@@ -82,6 +82,21 @@ router.get(
 );
 
 router.get(
+  '/jobs/categories',
+  asyncRoute(async (req, res) => {
+    const [rows] = await db.execute(
+      'SELECT category, COUNT(*) AS openings FROM jobs WHERE is_active = 1 GROUP BY category ORDER BY openings DESC, category ASC'
+    );
+    res.json({
+      categories: rows.map((row) => ({
+        category: row.category,
+        openings: Number(row.openings || 0),
+      })),
+    });
+  })
+);
+
+router.get(
   '/jobs/:id',
   asyncRoute(async (req, res) => {
     const jobId = parsePositiveInt(req.params.id, 'job ID');
