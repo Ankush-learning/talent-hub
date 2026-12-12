@@ -63,4 +63,18 @@ router.post(
   })
 );
 
+router.delete(
+  '/events/:id/register',
+  requireAuth,
+  allowRoles('student'),
+  asyncRoute(async (req, res) => {
+    const eventId = parsePositiveInt(req.params.id, 'event ID');
+    await db.execute(
+      'DELETE FROM event_registrations WHERE user_id = ? AND event_id = ?',
+      [req.user.id, eventId]
+    );
+    return res.json({ registered: false });
+  })
+);
+
 module.exports = router;
