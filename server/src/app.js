@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
@@ -16,6 +17,15 @@ function createApp() {
   const isTest = config.nodeEnv === 'test';
 
   app.disable('x-powered-by');
+
+  const safeRequestIdRe = /^[A-Za-z0-9._-]{1,64}$/;
+  app.use((req, res, next) => {
+    const incoming = String(req.get('X-Request-ID') || '').trim();
+    const requestId = safeRequestIdRe.test(incoming) ? incoming : crypto.randomUUID();
+    req.requestId = requestId;
+    res.setHeader('X-Request-ID', requestId);
+    next();
+  });
 
   app.use(
     helmet({
