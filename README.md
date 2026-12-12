@@ -1,6 +1,21 @@
 # TalentHub — Full-Stack Student Career Platform
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Ankush-learning/talent-hub)
+
 TalentHub is a security-hardened, full-stack student recruitment web application built with **Node.js, Express 4, SQLite / MySQL 8, HTML5, CSS3, and vanilla JavaScript**. It implements role-based access control (RBAC), object-level authorization (IDOR protection), double-submit CSRF protection, session-bound skill eligibility matching, and a complete **Laboratory 7 AI-Assisted Security Review** workspace with verifiable scan and test evidence.
+
+## Screenshots
+
+| Student Job Discovery & Filters | Recruiter Tenant-Scoped Pipeline |
+|---|---|
+| ![Student Jobs Workspace](docs/screenshots/student-jobs.png) | ![Recruiter Pipeline Workspace](docs/screenshots/recruiter-pipeline.png) |
+
+<details>
+<summary>View Admin Security Review (Lab 7) Workspace</summary>
+
+![Admin Security Review Workspace](docs/screenshots/admin-security-review.png)
+
+</details>
 
 ---
 
@@ -64,8 +79,8 @@ Express Server (server/src/)
 ### 1. Clone and install dependencies
 
 ```powershell
-git clone https://github.com/Ankush-learning/TALENT-HUB.git
-cd TALENT-HUB
+git clone https://github.com/Ankush-learning/talent-hub.git
+cd talent-hub
 npm install
 Copy-Item .env.example .env
 ```
