@@ -5,6 +5,7 @@ const { requireAuth, allowRoles } = require('../middleware/auth');
 const {
   asyncRoute,
   parsePositiveInt,
+  parsePagination,
   escapeLike,
   parseSkills,
 } = require('../middleware/validate');
@@ -31,6 +32,8 @@ router.get(
     const q = String(req.query.q || '').trim().slice(0, 100);
     const type = String(req.query.type || '').trim();
     const category = String(req.query.category || '').trim().slice(0, 60);
+    const location = String(req.query.location || '').trim().slice(0, 80);
+    const { limit, offset } = parsePagination(req.query, { defaultLimit: 100, maxLimit: 100 });
 
     const clauses = ['is_active = 1'];
     const params = [];
@@ -53,10 +56,16 @@ router.get(
       params.push(category);
     }
 
+    if (location) {
+      clauses.push("location LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLike(location)}%`);
+    }
+
     const sql =
       'SELECT id, title, company, location, salary, job_type AS type, category, required_skills, description ' +
-      `FROM jobs WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT 100`;
+      `FROM jobs WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`;
 
+    params.push(limit, offset);
     const [rows] = await db.execute(sql, params);
     res.json({ jobs: rows.map(formatJob) });
   })
