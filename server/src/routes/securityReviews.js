@@ -6,21 +6,37 @@ const { asyncRoute } = require('../middleware/validate');
 
 const router = express.Router();
 
+const ALLOWED_SEVERITIES = new Set(['Critical', 'High', 'Medium', 'Low', 'Informational']);
+
 router.get(
   '/security-reviews',
   requireAuth,
   allowRoles('admin'),
   asyncRoute(async (req, res) => {
+    const severity = String(req.query.severity || '').trim();
+    const clauses = [];
+    const params = [];
+
+    if (severity) {
+      if (!ALLOWED_SEVERITIES.has(severity)) {
+        return res.status(400).json({ error: 'Invalid severity filter.' });
+      }
+      clauses.push('severity = ?');
+      params.push(severity);
+    }
+
+    const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')} ` : '';
     const [rows] = await db.execute(
       `SELECT id, finding, category, severity, code_location AS codeLocation, evidence, correction, verification, created_at AS createdAt
        FROM security_reviews
-       ORDER BY CASE severity
+       ${whereSql}ORDER BY CASE severity
          WHEN 'Critical' THEN 1
          WHEN 'High' THEN 2
          WHEN 'Medium' THEN 3
          WHEN 'Low' THEN 4
          ELSE 5
-       END, created_at DESC, id DESC`
+       END, created_at DESC, id DESC`,
+      params
     );
     res.json({ findings: rows });
   })
