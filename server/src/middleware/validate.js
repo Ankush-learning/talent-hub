@@ -21,25 +21,62 @@ function parsePositiveInt(raw, label = 'ID') {
   return num;
 }
 
+function parsePagination(query = {}, { defaultLimit = 100, maxLimit = 200 } = {}) {
+  const rawLimit = query.limit;
+  const rawOffset = query.offset;
+  let limit = defaultLimit;
+  let offset = 0;
+
+  if (rawLimit !== undefined && String(rawLimit).trim() !== '') {
+    const parsed = Number(rawLimit);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > maxLimit) {
+      throw new HttpError(400, `limit must be an integer between 1 and ${maxLimit}.`);
+    }
+    limit = parsed;
+  }
+
+  if (rawOffset !== undefined && String(rawOffset).trim() !== '') {
+    const parsed = Number(rawOffset);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10000) {
+      throw new HttpError(400, 'offset must be a non-negative integer.');
+    }
+    offset = parsed;
+  }
+
+  return { limit, offset };
+}
+
 function escapeLike(input = '') {
   return String(input).replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+function _dedupeSkills(items) {
+  const seen = new Set();
+  const result = [];
+  for (const item of items) {
+    const trimmed = String(item).trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
 function parseSkills(raw) {
   if (Array.isArray(raw)) {
-    return raw.map((item) => String(item).trim()).filter(Boolean);
+    return _dedupeSkills(raw);
   }
   if (typeof raw === 'string' && raw.trim()) {
     try {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map((item) => String(item).trim()).filter(Boolean);
+        return _dedupeSkills(parsed);
       }
     } catch {
-      return raw
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
+      return _dedupeSkills(raw.split(','));
     }
   }
   return [];
@@ -58,6 +95,7 @@ module.exports = {
   HttpError,
   asyncRoute,
   parsePositiveInt,
+  parsePagination,
   escapeLike,
   parseSkills,
   passwordSchema,
