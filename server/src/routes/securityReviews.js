@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const db = require('../db');
 const { requireAuth, allowRoles } = require('../middleware/auth');
-const { asyncRoute } = require('../middleware/validate');
+const { asyncRoute, parsePositiveInt } = require('../middleware/validate');
 
 const router = express.Router();
 
@@ -76,6 +76,44 @@ router.post(
     );
 
     res.status(201).json({ id: result.insertId });
+  })
+);
+
+router.patch(
+  '/security-reviews/:id',
+  requireAuth,
+  allowRoles('admin'),
+  asyncRoute(async (req, res) => {
+    const findingId = parsePositiveInt(req.params.id, 'security review ID');
+    const schema = z.object({
+      verification: z.enum(['Not tested', 'Pass', 'Fail', 'Not applicable']).optional(),
+      correction: z.string().trim().max(4000).optional(),
+    });
+    const data = schema.parse(req.body);
+    if (data.verification === undefined && data.correction === undefined) {
+      return res.status(400).json({ error: 'Provide verification or correction to update.' });
+    }
+
+    const [existing] = await db.execute(
+      'SELECT id, verification, correction FROM security_reviews WHERE id = ? LIMIT 1',
+      [findingId]
+    );
+    if (!existing.length) {
+      return res.status(404).json({ error: 'Security review finding not found.' });
+    }
+
+    const nextVerification = data.verification ?? existing[0].verification;
+    const nextCorrection = data.correction ?? existing[0].correction;
+    await db.execute(
+      'UPDATE security_reviews SET verification = ?, correction = ? WHERE id = ?',
+      [nextVerification, nextCorrection, findingId]
+    );
+    return res.json({
+      ok: true,
+      id: findingId,
+      verification: nextVerification,
+      correction: nextCorrection,
+    });
   })
 );
 
