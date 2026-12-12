@@ -84,6 +84,10 @@ function createApp() {
     message: { error: 'Too many requests. Please slow down.' },
   });
 
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', apiRateLimit);
   app.use('/api/auth', authRateLimit);
   app.use('/api', originGuard);
