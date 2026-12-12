@@ -90,6 +90,44 @@ router.get(
   })
 );
 
+router.get(
+  '/recruiter/stats',
+  requireAuth,
+  allowRoles('recruiter', 'admin'),
+  asyncRoute(async (req, res) => {
+    const isAdmin = req.user.role === 'admin';
+    const jobParams = isAdmin ? [] : [req.user.id];
+    const jobWhere = isAdmin ? '' : 'WHERE created_by = ? ';
+    const [jobRows] = await db.execute(
+      `SELECT COUNT(*) AS totalJobs, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS activeJobs FROM jobs ${jobWhere}`,
+      jobParams
+    );
+
+    const appWhere = isAdmin ? '' : 'WHERE j.created_by = ? ';
+    const [appRows] = await db.execute(
+      `SELECT a.status, COUNT(*) AS total FROM applications a JOIN jobs j ON j.id = a.job_id ${appWhere}GROUP BY a.status`,
+      jobParams
+    );
+
+    const candidatesByStatus = {};
+    let totalApplicants = 0;
+    for (const row of appRows) {
+      const count = Number(row.total || 0);
+      candidatesByStatus[row.status] = count;
+      totalApplicants += count;
+    }
+
+    res.json({
+      stats: {
+        totalJobs: Number(jobRows[0]?.totalJobs || 0),
+        activeJobs: Number(jobRows[0]?.activeJobs || 0),
+        totalApplicants,
+        candidatesByStatus,
+      },
+    });
+  })
+);
+
 router.patch(
   '/recruiter/applications/:id',
   requireAuth,
