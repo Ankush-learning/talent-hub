@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { getConfig } = require('../config');
@@ -8,11 +9,15 @@ const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 function signSessionToken(user) {
   const config = getConfig();
   // Store only non-PII subject identifier and role in the JWT payload (avoids exposing email/name in token).
-  return jwt.sign({ sub: String(user.id), role: user.role }, config.jwtSecret, {
-    algorithm: 'HS256',
-    expiresIn: '8h',
-    issuer: 'talenthub',
-  });
+  return jwt.sign(
+    { sub: String(user.id), role: user.role, jti: crypto.randomBytes(12).toString('hex') },
+    config.jwtSecret,
+    {
+      algorithm: 'HS256',
+      expiresIn: '8h',
+      issuer: 'talenthub',
+    }
+  );
 }
 
 function getSessionCookieOptions() {
@@ -37,6 +42,10 @@ function clearSessionCookie(res) {
 
 async function loadUserFromToken(token) {
   const config = getConfig();
+  const decodedHeader = jwt.decode(token, { complete: true })?.header;
+  if (!decodedHeader || decodedHeader.alg !== 'HS256') {
+    return null;
+  }
   const payload = jwt.verify(token, config.jwtSecret, {
     algorithms: ['HS256'],
     issuer: 'talenthub',
